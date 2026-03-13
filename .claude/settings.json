@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if echo \"$TOOL_INPUT\" | grep -q 'src/hud/.*\\.tsx'; then cd /Users/hyunseokhwang/Documents/SideProjects/DisEmulator && npx tsc --noEmit --pretty 2>&1 | head -20; fi",
+            "timeout": 15000
+          }
+        ]
+      }
+    ]
+  }
+}

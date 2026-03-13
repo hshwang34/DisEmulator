@@ -1,0 +1,46 @@
+.hud-canvas {
+  /* Core colors — Meta Ray-Ban Display palette */
+  --hud-background: transparent;
+  --hud-foreground: #ffffff;
+  --hud-foreground-secondary: rgba(255, 255, 255, 0.6);
+  --hud-accent: #22c55e;
+  --hud-accent-secondary: #3b82f6;
+  --hud-danger: #ef4444;
+  --hud-warning: #f59e0b;
+
+  /* Glassmorphism surfaces — visible frosted glass with blue-gray tint */
+  --hud-surface: rgba(150, 175, 210, 0.30);
+  --hud-surface-hover: rgba(150, 175, 210, 0.38);
+  --hud-surface-active: rgba(34, 197, 94, 0.40);
+  --hud-border: rgba(255, 255, 255, 0.18);
+  --hud-border-light: rgba(255, 255, 255, 0.10);
+  --hud-glass-blur: blur(20px);
+  --hud-glass-blur-heavy: blur(40px);
+
+  /* Fonts */
+  --hud-font: "Inter", system-ui, sans-serif;
+  --hud-font-mono: "JetBrains Mono Variable", monospace;
+
+  /* Spacing */
+  --hud-space-xs: 4px;
+  --hud-space-sm: 8px;
+  --hud-space-md: 16px;
+  --hud-space-lg: 24px;
+  --hud-space-xl: 32px;
+
+  /* Radius — larger for glassmorphism look */
+  --hud-radius-sm: 8px;
+  --hud-radius-md: 14px;
+  --hud-radius-lg: 18px;
+  --hud-radius-full: 9999px;
+
+  /* Focus ring */
+  --hud-focus-ring: 0 0 0 2px rgba(34, 197, 94, 0.7), 0 0 16px rgba(34, 197, 94, 0.25);
+  --hud-focus-bg: rgba(34, 197, 94, 0.08);
+
+  /* Layer depth shadows */
+  --hud-shadow-1: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --hud-shadow-2: 0 4px 16px rgba(0, 0, 0, 0.2);
+  --hud-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.3);
+  --hud-shadow-4: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
