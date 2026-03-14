@@ -1,4 +1,4 @@
-import type { HudElement, HudElementType } from '@/types/hud'
+import type { HudElement, HudElementType, GridLayout } from '@/types/hud'
 
 /** Element types that can receive focus (interactive elements) */
 const FOCUSABLE_TYPES: Set<HudElementType> = new Set([
@@ -136,6 +136,94 @@ function findClosestInRow(row: HudElement[], target: HudElement): string | null 
   }
 
   return best.id
+}
+
+/**
+ * Grid-based focus navigation using the explicit GridLayout structure.
+ * - Left/right: prev/next cell in same row (null at boundary → tab switch)
+ * - Up/down: same cellIndex (clamped) in adjacent row, skip non-focusable
+ */
+export function findNextFocusGrid(
+  grid: GridLayout,
+  elements: HudElement[],
+  currentId: string,
+  direction: 'up' | 'down' | 'left' | 'right'
+): string | null {
+  const elementsById = new Map(elements.map((el) => [el.id, el]))
+
+  // Find current element's position in grid
+  let rowIdx = -1
+  let cellIdx = -1
+  for (let r = 0; r < grid.rows.length; r++) {
+    const c = grid.rows[r].cells.findIndex((cell) => cell.elementId === currentId)
+    if (c !== -1) {
+      rowIdx = r
+      cellIdx = c
+      break
+    }
+  }
+
+  // Also check sticky headers — treat them as row -1
+  const stickyIdx = grid.stickyHeaderIds.indexOf(currentId)
+  if (stickyIdx !== -1) {
+    if (direction === 'down' && grid.rows.length > 0) {
+      // Move to first focusable cell in first row
+      const firstRow = grid.rows[0]
+      for (const cell of firstRow.cells) {
+        const el = elementsById.get(cell.elementId)
+        if (el && isFocusable(el)) return cell.elementId
+      }
+    }
+    return null
+  }
+
+  if (rowIdx === -1) return null
+
+  const currentRow = grid.rows[rowIdx]
+
+  switch (direction) {
+    case 'left': {
+      // Move to previous focusable cell in same row
+      for (let i = cellIdx - 1; i >= 0; i--) {
+        const el = elementsById.get(currentRow.cells[i].elementId)
+        if (el && isFocusable(el)) return currentRow.cells[i].elementId
+      }
+      return null
+    }
+    case 'right': {
+      for (let i = cellIdx + 1; i < currentRow.cells.length; i++) {
+        const el = elementsById.get(currentRow.cells[i].elementId)
+        if (el && isFocusable(el)) return currentRow.cells[i].elementId
+      }
+      return null
+    }
+    case 'up': {
+      // Move up through rows, same cellIndex clamped
+      for (let r = rowIdx - 1; r >= 0; r--) {
+        const targetRow = grid.rows[r]
+        const targetCellIdx = Math.min(cellIdx, targetRow.cells.length - 1)
+        if (targetCellIdx < 0) continue
+        const el = elementsById.get(targetRow.cells[targetCellIdx].elementId)
+        if (el && isFocusable(el)) return targetRow.cells[targetCellIdx].elementId
+      }
+      // Check sticky headers
+      for (let i = grid.stickyHeaderIds.length - 1; i >= 0; i--) {
+        const el = elementsById.get(grid.stickyHeaderIds[i])
+        if (el && isFocusable(el)) return grid.stickyHeaderIds[i]
+      }
+      return null
+    }
+    case 'down': {
+      for (let r = rowIdx + 1; r < grid.rows.length; r++) {
+        const targetRow = grid.rows[r]
+        const targetCellIdx = Math.min(cellIdx, targetRow.cells.length - 1)
+        if (targetCellIdx < 0) continue
+        const el = elementsById.get(targetRow.cells[targetCellIdx].elementId)
+        if (el && isFocusable(el)) return targetRow.cells[targetCellIdx].elementId
+      }
+      return null
+    }
+  }
 }
 
 /**

@@ -1,13 +1,30 @@
 import { useCanvasStore } from '@/stores/canvas-store'
-import { Trash2, Layers, Move, Maximize2 } from 'lucide-react'
+import { Trash2, Layers, Move, Maximize2, Columns, Pin } from 'lucide-react'
 
 export function ElementInspector() {
-  const { app, activeScreenId, selectedElementId, updateElement, moveElement, resizeElement, setElementLayer, removeElement, setSelectedElement } = useCanvasStore()
+  const { app, activeScreenId, selectedElementId, updateElement, moveElement, resizeElement, setElementLayer, removeElement, removeElementFromGrid, setSelectedElement, setElementColSpan, toggleStickyHeader } = useCanvasStore()
 
   const screen = app.screens.find((s) => s.id === activeScreenId)
   const element = screen?.elements.find((e) => e.id === selectedElementId)
 
   if (!element || !activeScreenId) return null
+
+  const isGridMode = screen?.layoutMode === 'grid' && !!screen.grid
+  const isSticky = isGridMode && screen.grid!.stickyHeaderIds.includes(element.id)
+
+  // Find element's grid cell info
+  let gridRowIndex = -1
+  let gridColSpan = 1
+  if (isGridMode && screen.grid) {
+    for (let r = 0; r < screen.grid.rows.length; r++) {
+      const cell = screen.grid.rows[r].cells.find((c) => c.elementId === element.id)
+      if (cell) {
+        gridRowIndex = r
+        gridColSpan = cell.colSpan
+        break
+      }
+    }
+  }
 
   const updateProp = (key: string, value: unknown) => {
     updateElement(activeScreenId, element.id, {
@@ -44,7 +61,11 @@ export function ElementInspector() {
         <div className="flex items-center gap-1">
           <button
             onClick={() => {
-              removeElement(activeScreenId, element.id)
+              if (isGridMode) {
+                removeElementFromGrid(activeScreenId, element.id)
+              } else {
+                removeElement(activeScreenId, element.id)
+              }
               setSelectedElement(null)
             }}
             className="p-1 rounded"
@@ -57,17 +78,92 @@ export function ElementInspector() {
       </div>
 
       <div className="flex flex-wrap gap-x-4 gap-y-2 px-3 py-2" style={{ fontSize: 11 }}>
-        {/* Position */}
-        <InspectorGroup icon={<Move size={11} />} label="Position">
-          <NumberInput label="X" value={element.position.x} onChange={(v) => moveElement(activeScreenId, element.id, { x: v, y: element.position.y })} />
-          <NumberInput label="Y" value={element.position.y} onChange={(v) => moveElement(activeScreenId, element.id, { x: element.position.x, y: v })} />
-        </InspectorGroup>
+        {isGridMode ? (
+          <>
+            {/* Grid: Column Span */}
+            {!isSticky && gridRowIndex >= 0 && (
+              <InspectorGroup icon={<Columns size={11} />} label="Span">
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setElementColSpan(activeScreenId, element.id, gridColSpan - 1)}
+                    disabled={gridColSpan <= 1}
+                    className="rounded"
+                    style={{
+                      width: 20, height: 20,
+                      background: 'var(--color-surface)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-foreground)',
+                      fontSize: 11,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      opacity: gridColSpan <= 1 ? 0.3 : 1,
+                    }}
+                  >
+                    −
+                  </button>
+                  <span className="tabular-nums" style={{ width: 16, textAlign: 'center', color: 'var(--color-foreground)' }}>
+                    {gridColSpan}
+                  </span>
+                  <button
+                    onClick={() => setElementColSpan(activeScreenId, element.id, gridColSpan + 1)}
+                    disabled={gridColSpan >= (screen?.grid?.maxColumns ?? 4)}
+                    className="rounded"
+                    style={{
+                      width: 20, height: 20,
+                      background: 'var(--color-surface)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-foreground)',
+                      fontSize: 11,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      opacity: gridColSpan >= (screen?.grid?.maxColumns ?? 4) ? 0.3 : 1,
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </InspectorGroup>
+            )}
 
-        {/* Size */}
-        <InspectorGroup icon={<Maximize2 size={11} />} label="Size">
-          <NumberInput label="W" value={element.size.width} onChange={(v) => resizeElement(activeScreenId, element.id, { width: v, height: element.size.height })} />
-          <NumberInput label="H" value={element.size.height} onChange={(v) => resizeElement(activeScreenId, element.id, { width: element.size.width, height: v })} />
-        </InspectorGroup>
+            {/* Grid: Row index (read-only) */}
+            {!isSticky && gridRowIndex >= 0 && (
+              <InspectorGroup label="Row">
+                <span className="tabular-nums" style={{ color: 'var(--color-foreground)' }}>
+                  {gridRowIndex + 1}
+                </span>
+              </InspectorGroup>
+            )}
+
+            {/* Sticky header toggle */}
+            <InspectorGroup icon={<Pin size={11} />} label="Sticky">
+              <button
+                onClick={() => toggleStickyHeader(activeScreenId, element.id)}
+                className="rounded"
+                style={{
+                  padding: '2px 8px',
+                  fontSize: 10,
+                  background: isSticky ? 'var(--color-primary)' : 'var(--color-surface)',
+                  color: isSticky ? '#fff' : 'var(--color-foreground-muted)',
+                  border: '1px solid var(--color-border)',
+                }}
+              >
+                {isSticky ? 'On' : 'Off'}
+              </button>
+            </InspectorGroup>
+          </>
+        ) : (
+          <>
+            {/* Position */}
+            <InspectorGroup icon={<Move size={11} />} label="Position">
+              <NumberInput label="X" value={element.position.x} onChange={(v) => moveElement(activeScreenId, element.id, { x: v, y: element.position.y })} />
+              <NumberInput label="Y" value={element.position.y} onChange={(v) => moveElement(activeScreenId, element.id, { x: element.position.x, y: v })} />
+            </InspectorGroup>
+
+            {/* Size */}
+            <InspectorGroup icon={<Maximize2 size={11} />} label="Size">
+              <NumberInput label="W" value={element.size.width} onChange={(v) => resizeElement(activeScreenId, element.id, { width: v, height: element.size.height })} />
+              <NumberInput label="H" value={element.size.height} onChange={(v) => resizeElement(activeScreenId, element.id, { width: element.size.width, height: v })} />
+            </InspectorGroup>
+          </>
+        )}
 
         {/* Layer */}
         <InspectorGroup icon={<Layers size={11} />} label="Layer">

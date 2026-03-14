@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { nanoid } from 'nanoid'
-import type { HudApp, HudScreen, HudElement } from '@/types/hud'
+import type { HudApp, HudScreen, HudElement, GridRow } from '@/types/hud'
 import { referenceScreens } from '@/lib/reference-screens'
 import { decodeAppState } from '@/lib/share'
-import { getDefaultFocusId, findNextFocus } from '@/lib/focus-navigation'
+import { getDefaultFocusId, findNextFocus, findNextFocusGrid } from '@/lib/focus-navigation'
 
 function getInitialApp(): { app: HudApp; activeScreenId: string | null } {
   if (typeof window !== 'undefined' && window.location.hash) {
@@ -64,6 +64,18 @@ interface CanvasState {
 
   setArBackground: (url: string | null) => void
   setHudOpacity: (opacity: number) => void
+
+  // Grid layout actions
+  setScreenLayoutMode: (screenId: string, mode: 'freeform' | 'grid') => void
+  addGridRow: (screenId: string, afterRowId?: string) => string | null
+  removeGridRow: (screenId: string, rowId: string) => void
+  moveGridRow: (screenId: string, rowId: string, newIndex: number) => void
+  addElementToGrid: (screenId: string, rowId: string, element: Omit<HudElement, 'id'>, colSpan?: number, insertIndex?: number) => string | null
+  moveElementInGrid: (screenId: string, elementId: string, targetRowId: string, targetCellIndex: number) => void
+  removeElementFromGrid: (screenId: string, elementId: string) => void
+  setElementColSpan: (screenId: string, elementId: string, colSpan: number) => void
+  toggleStickyHeader: (screenId: string, elementId: string) => void
+  swapGridElements: (screenId: string, elementIdA: string, elementIdB: string) => void
 }
 
 export const useCanvasStore = create<CanvasState>()(
@@ -112,11 +124,17 @@ export const useCanvasStore = create<CanvasState>()(
           return
         }
 
-        // Spatial navigation only — gesture handler owns the fallback logic
-        // (left/right with no match → tab navigation, up/down → sequential wrap)
-        const next = findNextFocus(screen.elements, state.focusedElementId, direction)
-        if (next) {
-          state.focusedElementId = next
+        // Route to grid or freeform navigation
+        if (screen.layoutMode === 'grid' && screen.grid) {
+          const next = findNextFocusGrid(screen.grid, screen.elements, state.focusedElementId, direction)
+          if (next) {
+            state.focusedElementId = next
+          }
+        } else {
+          const next = findNextFocus(screen.elements, state.focusedElementId, direction)
+          if (next) {
+            state.focusedElementId = next
+          }
         }
       }),
 
@@ -254,6 +272,220 @@ export const useCanvasStore = create<CanvasState>()(
     setHudOpacity: (opacity) =>
       set((state) => {
         state.hudOpacity = Math.max(0.1, Math.min(1, opacity))
+      }),
+
+    // ── Grid layout actions ──────────────────────────────────
+
+    setScreenLayoutMode: (screenId, mode) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen) return
+        screen.layoutMode = mode
+        if (mode === 'grid' && !screen.grid) {
+          screen.grid = {
+            rows: [],
+            gap: 12,
+            columnGap: 12,
+            padding: 32,
+            maxColumns: 2,
+            stickyHeaderIds: [],
+          }
+        }
+      }),
+
+    addGridRow: (screenId, afterRowId) => {
+      const rowId = nanoid()
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+        const newRow: GridRow = { id: rowId, cells: [] }
+        if (afterRowId) {
+          const idx = screen.grid.rows.findIndex((r) => r.id === afterRowId)
+          if (idx !== -1) {
+            screen.grid.rows.splice(idx + 1, 0, newRow)
+            return
+          }
+        }
+        screen.grid.rows.push(newRow)
+      })
+      return rowId
+    },
+
+    removeGridRow: (screenId, rowId) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+        screen.grid.rows = screen.grid.rows.filter((r) => r.id !== rowId)
+      }),
+
+    moveGridRow: (screenId, rowId, newIndex) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+        const rows = screen.grid.rows
+        const oldIdx = rows.findIndex((r) => r.id === rowId)
+        if (oldIdx === -1) return
+        const [row] = rows.splice(oldIdx, 1)
+        rows.splice(Math.max(0, Math.min(rows.length, newIndex)), 0, row)
+      }),
+
+    addElementToGrid: (screenId, rowId, element, colSpan = 1, insertIndex) => {
+      const elementId = nanoid()
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+
+        // Add element to screen.elements
+        screen.elements.push({ ...element, id: elementId })
+
+        // Find target row
+        const row = screen.grid!.rows.find((r) => r.id === rowId)
+        if (!row) return
+
+        // Validate colSpan fits
+        const currentSpan = row.cells.reduce((sum, c) => sum + c.colSpan, 0)
+        const maxCols = screen.grid!.maxColumns
+        const effectiveSpan = Math.min(colSpan, maxCols - currentSpan)
+        if (effectiveSpan <= 0) return
+
+        const cell = { elementId, colSpan: effectiveSpan }
+        if (insertIndex !== undefined && insertIndex >= 0 && insertIndex <= row.cells.length) {
+          row.cells.splice(insertIndex, 0, cell)
+        } else {
+          row.cells.push(cell)
+        }
+      })
+      return elementId
+    },
+
+    moveElementInGrid: (screenId, elementId, targetRowId, targetCellIndex) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+
+        // Find source row and cell
+        let sourceRow = null as typeof screen.grid.rows[0] | null
+        let sourceIdx = -1
+        for (const row of screen.grid.rows) {
+          const idx = row.cells.findIndex((c) => c.elementId === elementId)
+          if (idx !== -1) {
+            sourceRow = row
+            sourceIdx = idx
+            break
+          }
+        }
+        if (!sourceRow || sourceIdx === -1) return
+        const movedCell = sourceRow.cells[sourceIdx]
+
+        // Find target row
+        const targetRow = screen.grid.rows.find((r) => r.id === targetRowId)
+        if (!targetRow) return
+
+        // Same row reorder
+        if (sourceRow.id === targetRow.id) {
+          sourceRow.cells.splice(sourceIdx, 1)
+          const clampedIdx = Math.max(0, Math.min(sourceRow.cells.length, targetCellIndex))
+          sourceRow.cells.splice(clampedIdx, 0, movedCell)
+          return
+        }
+
+        // Different row — check capacity BEFORE removing
+        const targetSpan = targetRow.cells.reduce((sum, c) => sum + c.colSpan, 0)
+        if (targetSpan + movedCell.colSpan > screen.grid.maxColumns) return
+
+        // Now safe to remove and insert
+        sourceRow.cells.splice(sourceIdx, 1)
+        const insertIdx = Math.max(0, Math.min(targetRow.cells.length, targetCellIndex))
+        targetRow.cells.splice(insertIdx, 0, movedCell)
+
+        // Clean up empty rows left behind
+        screen.grid.rows = screen.grid.rows.filter((r) => r.cells.length > 0)
+      }),
+
+    removeElementFromGrid: (screenId, elementId) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+
+        // Remove from grid rows
+        for (const row of screen.grid.rows) {
+          const idx = row.cells.findIndex((c) => c.elementId === elementId)
+          if (idx !== -1) {
+            row.cells.splice(idx, 1)
+            break
+          }
+        }
+
+        // Remove from sticky headers
+        screen.grid.stickyHeaderIds = screen.grid.stickyHeaderIds.filter((id) => id !== elementId)
+
+        // Remove from elements array
+        screen.elements = screen.elements.filter((e) => e.id !== elementId)
+        if (state.selectedElementId === elementId) {
+          state.selectedElementId = null
+        }
+      }),
+
+    setElementColSpan: (screenId, elementId, colSpan) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+
+        for (const row of screen.grid.rows) {
+          const cell = row.cells.find((c) => c.elementId === elementId)
+          if (cell) {
+            const otherSpan = row.cells.reduce((sum, c) => c.elementId === elementId ? sum : sum + c.colSpan, 0)
+            cell.colSpan = Math.max(1, Math.min(colSpan, screen.grid.maxColumns - otherSpan))
+            break
+          }
+        }
+      }),
+
+    toggleStickyHeader: (screenId, elementId) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid) return
+
+        const idx = screen.grid.stickyHeaderIds.indexOf(elementId)
+        if (idx !== -1) {
+          // Remove from sticky, element stays in elements but not in grid rows
+          screen.grid.stickyHeaderIds.splice(idx, 1)
+        } else {
+          screen.grid.stickyHeaderIds.push(elementId)
+          // Remove from grid rows if present
+          for (const row of screen.grid.rows) {
+            const cellIdx = row.cells.findIndex((c) => c.elementId === elementId)
+            if (cellIdx !== -1) {
+              row.cells.splice(cellIdx, 1)
+              break
+            }
+          }
+        }
+      }),
+
+    swapGridElements: (screenId, elementIdA, elementIdB) =>
+      set((state) => {
+        const screen = state.app.screens.find((s) => s.id === screenId)
+        if (!screen?.grid || elementIdA === elementIdB) return
+
+        // Find both cells
+        let cellA: { row: typeof screen.grid.rows[0]; idx: number } | null = null
+        let cellB: { row: typeof screen.grid.rows[0]; idx: number } | null = null
+
+        for (const row of screen.grid.rows) {
+          for (let i = 0; i < row.cells.length; i++) {
+            if (row.cells[i].elementId === elementIdA) cellA = { row, idx: i }
+            if (row.cells[i].elementId === elementIdB) cellB = { row, idx: i }
+          }
+          if (cellA && cellB) break
+        }
+
+        if (!cellA || !cellB) return
+
+        // Swap elementIds (keep colSpans in place so layout stays stable)
+        const tmpId = cellA.row.cells[cellA.idx].elementId
+        cellA.row.cells[cellA.idx].elementId = cellB.row.cells[cellB.idx].elementId
+        cellB.row.cells[cellB.idx].elementId = tmpId
       }),
   }))
 )

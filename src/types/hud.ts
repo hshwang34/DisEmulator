@@ -35,6 +35,26 @@ export interface HudElement {
   layer: number
 }
 
+export interface GridCell {
+  elementId: string   // references HudElement.id in the same screen
+  colSpan: number     // 1–4
+}
+
+export interface GridRow {
+  id: string          // nanoid
+  cells: GridCell[]   // left-to-right; sum of colSpans ≤ maxColumns
+  height?: number     // fixed px override; omit = auto (content-driven)
+}
+
+export interface GridLayout {
+  rows: GridRow[]
+  gap: number              // row gap, default 12
+  columnGap: number        // column gap, default 12
+  padding: number          // canvas edge padding, default 32
+  maxColumns: number       // 1–4, default 2
+  stickyHeaderIds: string[] // element IDs above the scrollable grid
+}
+
 export interface HudScreen {
   id: string
   name: string
@@ -43,6 +63,8 @@ export interface HudScreen {
   navigation: Record<string, string>
   /** CSS background value — image url(), gradient, or color. Falls back to --hud-background. */
   background?: string
+  layoutMode?: 'freeform' | 'grid'  // default 'freeform' (backward compat)
+  grid?: GridLayout                  // present when layoutMode === 'grid'
 }
 
 export interface HudApp {

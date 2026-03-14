@@ -2,6 +2,7 @@ import type { HudScreen } from '@/types/hud'
 import { getHudComponent } from './registry'
 import { CanvasElement } from '@/components/canvas/canvas-element'
 import { isFocusable } from '@/lib/focus-navigation'
+import { GridRenderer } from './grid-renderer'
 
 interface HudRendererProps {
   screen: HudScreen | null
@@ -12,7 +13,7 @@ interface HudRendererProps {
   onSelectElement?: (id: string | null) => void
 }
 
-export function HudRenderer({ screen, interactive = false, selectedElementId, focusedElementId }: HudRendererProps) {
+export function HudRenderer({ screen, interactive = false, selectedElementId, focusedElementId, onSelectElement }: HudRendererProps) {
   if (!screen) {
     return (
       <div
@@ -29,6 +30,19 @@ export function HudRenderer({ screen, interactive = false, selectedElementId, fo
       >
         No screen selected
       </div>
+    )
+  }
+
+  // Grid layout mode
+  if (screen.layoutMode === 'grid' && screen.grid) {
+    return (
+      <GridRenderer
+        screen={screen}
+        interactive={interactive}
+        selectedElementId={selectedElementId}
+        focusedElementId={focusedElementId}
+        onSelectElement={onSelectElement}
+      />
     )
   }
 

@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { useCanvasStore } from '@/stores/canvas-store'
-import { Download, Grid3x3, ImageOff, ImagePlus, Maximize, Play, Share2, Square, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Grid3x3, ImageOff, ImagePlus, LayoutGrid, Maximize, Move, Play, Share2, Square, ZoomIn, ZoomOut } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import { generateShareUrl } from '@/lib/share'
 
 export function CanvasToolbar() {
-  const { zoom, setZoom, showGrid, toggleGrid, simulateMode, toggleSimulateMode, setPresentMode, app, arBackgroundUrl, hudOpacity, setArBackground, setHudOpacity } =
+  const { zoom, setZoom, showGrid, toggleGrid, simulateMode, toggleSimulateMode, setPresentMode, app, activeScreenId, arBackgroundUrl, hudOpacity, setArBackground, setHudOpacity, setScreenLayoutMode } =
     useCanvasStore()
+  const activeScreen = app.screens.find((s) => s.id === activeScreenId)
+  const isGridMode = activeScreen?.layoutMode === 'grid'
   const [copied, setCopied] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -53,10 +55,24 @@ export function CanvasToolbar() {
       <ToolbarButton
         onClick={toggleGrid}
         active={showGrid}
-        title="Toggle grid"
+        title="Toggle grid overlay"
       >
         <Grid3x3 size={14} />
       </ToolbarButton>
+
+      {activeScreen && (
+        <ToolbarButton
+          onClick={() => {
+            if (activeScreenId) {
+              setScreenLayoutMode(activeScreenId, isGridMode ? 'freeform' : 'grid')
+            }
+          }}
+          active={isGridMode}
+          title={isGridMode ? 'Switch to freeform layout' : 'Switch to grid layout'}
+        >
+          {isGridMode ? <LayoutGrid size={14} /> : <Move size={14} />}
+        </ToolbarButton>
+      )}
 
       <Divider />
 

@@ -29,8 +29,33 @@ export const referenceScreens: HudScreen[] = [
     name: 'Quick Controls',
     tab: 'left',
     navigation: {},
+    layoutMode: 'grid',
+    grid: {
+      rows: [
+        { id: 'ql-r1', cells: [
+          { elementId: 'ql-cc', colSpan: 1 },
+          { elementId: 'ql-camera', colSpan: 1 },
+          { elementId: 'ql-music', colSpan: 2 },
+        ], height: 72 },
+        { id: 'ql-r2', cells: [
+          { elementId: 'ql-vol', colSpan: 2 },
+          { elementId: 'ql-bright', colSpan: 2 },
+        ], height: 68 },
+        { id: 'ql-r3', cells: [
+          { elementId: 'ql-audio', colSpan: 2 },
+          { elementId: 'ql-dnd', colSpan: 2 },
+        ], height: 68 },
+        { id: 'ql-r4', cells: [
+          { elementId: 'ql-settings', colSpan: 2 },
+        ], height: 68 },
+      ],
+      gap: 12,
+      columnGap: 12,
+      padding: 32,
+      maxColumns: 4,
+      stickyHeaderIds: ['ql-status'],
+    },
     elements: [
-      // Battery status: 👓 90%  🔋 82%
       {
         id: 'ql-status',
         type: 'status-bar',
@@ -39,7 +64,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 220, height: 24 },
         layer: 0,
       },
-      // Row 1: CC icon, Camera icon, Music tile
       {
         id: 'ql-cc',
         type: 'app-tile',
@@ -64,7 +88,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 200, height: 72 },
         layer: 0,
       },
-      // Row 2: Volume, Brightness
       {
         id: 'ql-vol',
         type: 'app-tile',
@@ -81,7 +104,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 177, height: 68 },
         layer: 0,
       },
-      // Row 3: Audio only, Do not disturb
       {
         id: 'ql-audio',
         type: 'app-tile',
@@ -98,7 +120,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 177, height: 68 },
         layer: 0,
       },
-      // Row 4: Settings (partially faded at bottom)
       {
         id: 'ql-settings',
         type: 'app-tile',
@@ -116,8 +137,21 @@ export const referenceScreens: HudScreen[] = [
     name: 'Home',
     tab: 'center',
     navigation: {},
+    layoutMode: 'grid',
+    grid: {
+      rows: [
+        { id: 'hm-r1', cells: [{ elementId: 'hm-notif1', colSpan: 1 }], height: 76 },
+        { id: 'hm-r2', cells: [{ elementId: 'hm-notif2', colSpan: 1 }], height: 76 },
+        { id: 'hm-r3', cells: [{ elementId: 'hm-notif3', colSpan: 1 }], height: 76 },
+        { id: 'hm-r4', cells: [{ elementId: 'hm-notif4', colSpan: 1 }], height: 76 },
+      ],
+      gap: 12,
+      columnGap: 12,
+      padding: 32,
+      maxColumns: 1,
+      stickyHeaderIds: ['hm-datetime'],
+    },
     elements: [
-      // Date & time
       {
         id: 'hm-datetime',
         type: 'text',
@@ -126,7 +160,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 400, height: 24 },
         layer: 0,
       },
-      // Notification 1: Barbara Johnson
       {
         id: 'hm-notif1',
         type: 'notification',
@@ -141,7 +174,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 504, height: 76 },
         layer: 0,
       },
-      // Notification 2: Alicia Dayton (active/selected)
       {
         id: 'hm-notif2',
         type: 'notification',
@@ -157,7 +189,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 504, height: 76 },
         layer: 0,
       },
-      // Notification 3: Carl Rogers
       {
         id: 'hm-notif3',
         type: 'notification',
@@ -172,7 +203,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 504, height: 76 },
         layer: 0,
       },
-      // Notification 4: Reminder
       {
         id: 'hm-notif4',
         type: 'notification',
@@ -205,8 +235,33 @@ export const referenceScreens: HudScreen[] = [
       'ag-phone': 'app-phone',
       'ag-ai': 'app-metaai',
     },
+    layoutMode: 'grid',
+    grid: {
+      rows: [
+        { id: 'ag-r1', cells: [
+          { elementId: 'ag-wa', colSpan: 1 },
+          { elementId: 'ag-ig', colSpan: 1 },
+        ], height: 68 },
+        { id: 'ag-r2', cells: [
+          { elementId: 'ag-msg', colSpan: 1 },
+          { elementId: 'ag-sms', colSpan: 1 },
+        ], height: 68 },
+        { id: 'ag-r3', cells: [
+          { elementId: 'ag-phone', colSpan: 1 },
+          { elementId: 'ag-cam', colSpan: 1 },
+        ], height: 68 },
+        { id: 'ag-r4', cells: [
+          { elementId: 'ag-music', colSpan: 1 },
+          { elementId: 'ag-photos', colSpan: 1 },
+        ], height: 68 },
+      ],
+      gap: 12,
+      columnGap: 12,
+      padding: 32,
+      maxColumns: 2,
+      stickyHeaderIds: [],
+    },
     elements: [
-      // Row 1: WhatsApp (active), Instagram
       {
         id: 'ag-wa',
         type: 'app-tile',
@@ -223,7 +278,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 260, height: 68 },
         layer: 0,
       },
-      // Row 2: Messenger, Messages
       {
         id: 'ag-msg',
         type: 'app-tile',
@@ -240,7 +294,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 260, height: 68 },
         layer: 0,
       },
-      // Row 3: Calls, Camera
       {
         id: 'ag-phone',
         type: 'app-tile',
@@ -257,7 +310,6 @@ export const referenceScreens: HudScreen[] = [
         size: { width: 260, height: 68 },
         layer: 0,
       },
-      // Row 4: Music, Photos
       {
         id: 'ag-music',
         type: 'app-tile',
